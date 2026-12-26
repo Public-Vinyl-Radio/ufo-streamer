@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.env
+!*.example.env
+/ansible/inventory.ini
+*_secrets.yml
+__pycache__/
+.venv/
+.ruff_cache/
+/build/
+/enclosure/.venv/
+/enclosure/build/
+.DS_Store
