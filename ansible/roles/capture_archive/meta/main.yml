@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: UFO Streamer contributors
+  description: Copy finished recordings to another machine over SSH
+  license: MIT
+  min_ansible_version: "2.15"
+dependencies: []

@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: UFO Streamer contributors
+  description: Install the capture and recording service
+  license: MIT
+  min_ansible_version: "2.15"
+dependencies: []

@@ -9,7 +9,7 @@ This code comes from a larger repository that deploys one home's servers and str
 | `capture/` | Capture, recording, archiving and upload code, with tests | here |
 | `control/` | Preamp, amp, IR, DAC and source-switch services, with tests | planned |
 | `display/` | OLED service | planned |
-| `ansible/roles/` | Installation roles, with unit templates inside each role | planned |
+| `ansible/roles/` | Installation roles, with unit templates inside each role | `capture` and `capture_archive` are here |
 | `esphome/`, `home_assistant/` | Example configurations | planned |
 | `enclosure/` | Printable case | later |
 
@@ -28,8 +28,8 @@ A Git checkout is used instead of an Ansible collection because a collection wou
 
 Each step is tested on one streamer before the other, and the deployment repository keeps its own copy until the replacement works.
 
-1. **Capture and recording code** with tests and CI. Nothing is deployed from here yet.
-2. **Capture and archive roles.** Split capture out of the current all-in-one services role, and move `recording_archive`. Tag the first release and switch the deployment repository to it.
+1. **Capture and recording code** with tests and CI. Done.
+2. **Capture and archive roles.** Written, and tested in containers but not on a Pi. Still to do: tag a release and switch the deployment repository to it. The archive role is called `capture_archive` so that it does not clash with the deployment repository's `recording_archive`. The new roles write `.capture.env` and leave the old shared `.env` alone, so the old roles can be restored by running them again.
 3. **Control services**: preamp, amp, IR, DAC status and source switching, with their role, ESPHome and Home Assistant examples.
 4. **Shairport Sync role**, including the DAC wake hook, the metadata bridge and their test.
 5. **CamillaDSP role.**
