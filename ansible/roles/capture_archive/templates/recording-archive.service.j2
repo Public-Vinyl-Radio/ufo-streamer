@@ -1,0 +1,17 @@
+[Unit]
+Description=Copy finished recordings to the archive
+Wants=network-online.target
+After=network-online.target audio_activity.service
+
+[Service]
+Type=oneshot
+User={{ ansible_facts['user_id'] }}
+WorkingDirectory={{ capture_archive_app_dir }}
+# The MQTT login, topic prefix and recordings folder come from the capture settings.
+EnvironmentFile={{ capture_archive_app_dir }}/.capture.env
+EnvironmentFile={{ capture_archive_app_dir }}/.recording-archive.env
+ExecStart={{ capture_archive_app_dir }}/.venv/bin/python {{ capture_archive_app_dir }}/recording_archive.py
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=infinity
+UMask=0007

@@ -1,0 +1,93 @@
+---
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - capture_archive_host | length > 0
+      - capture_archive_user | length > 0
+      - capture_archive_destination is match('/')
+      - capture_archive_retention_days | float > 0
+      - capture_archive_inventory_host | length > 0 or capture_archive_host_key | length > 0
+    fail_msg: >-
+      Set capture_archive_host, capture_archive_user, an absolute capture_archive_destination,
+      a retention above zero, and either capture_archive_inventory_host or capture_archive_host_key.
+    quiet: true
+
+- name: Look for the capture service's settings
+  ansible.builtin.stat:
+    path: "{{ capture_archive_app_dir }}/.capture.env"
+  register: capture_archive_capture_env
+
+- name: Require the capture role first
+  ansible.builtin.assert:
+    that: capture_archive_capture_env.stat.exists
+    fail_msg: Run the capture role before this one.
+    quiet: true
+
+- name: Install transfer tools
+  ansible.builtin.apt:
+    name: [rsync, openssh-client]
+    state: present
+  become: true
+
+- name: Create a key used only for transfers
+  ansible.builtin.command:
+    argv: [ssh-keygen, -q, -t, ed25519, -N, "", -C, ufo-streamer-archive, -f, "{{ capture_archive_identity }}"]
+    creates: "{{ capture_archive_identity }}"
+
+- name: Protect the private key
+  ansible.builtin.file:
+    path: "{{ capture_archive_identity }}"
+    mode: "0600"
+
+- name: Read the public key
+  ansible.builtin.slurp:
+    src: "{{ capture_archive_identity }}.pub"
+  register: capture_archive_public_key
+
+- name: Set up the archive machine
+  ansible.builtin.include_tasks: archive_host.yml
+  when: capture_archive_inventory_host | length > 0
+
+- name: Show the key to authorize on the archive machine
+  ansible.builtin.debug:
+    msg: "restrict {{ capture_archive_public_key.content | b64decode | trim }}"
+  when: capture_archive_inventory_host | length == 0
+
+- name: Pin the archive machine's host key
+  ansible.builtin.copy:
+    dest: "{{ capture_archive_known_hosts }}"
+    content: "{{ capture_archive_host }} {{ capture_archive_pinned_key.split()[0:2] | join(' ') }}\n"
+    mode: "0600"
+  vars:
+    capture_archive_pinned_key: >-
+      {{ (capture_archive_server_key.content | b64decode)
+         if capture_archive_inventory_host | length > 0 else capture_archive_host_key }}
+
+- name: Copy the archive worker
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../capture/recording_archive.py"
+    dest: "{{ capture_archive_app_dir }}/recording_archive.py"
+    mode: "0644"
+
+- name: Write the archive settings
+  ansible.builtin.template:
+    src: archive.env.j2
+    dest: "{{ capture_archive_app_dir }}/.recording-archive.env"
+    mode: "0600"
+
+- name: Install the systemd units
+  ansible.builtin.template:
+    src: "recording-archive.{{ item }}.j2"
+    dest: "/etc/systemd/system/recording-archive.{{ item }}"
+    mode: "0644"
+  loop: [service, timer]
+  become: true
+  notify: Restart archive timer
+
+- name: Start the timer now and at boot
+  ansible.builtin.systemd_service:
+    name: recording-archive.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

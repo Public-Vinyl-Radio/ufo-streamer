@@ -19,6 +19,7 @@ Installed systems depend on MQTT topics, environment variable names, module file
 
 ## Conventions
 
+- Roles take plain variables. They do not read secrets managers or name inventory groups.
 - Settings come from environment variables. Document each one in `docs/capture.md`.
 - Use `logging`, not `print()`, and pass values as arguments instead of f-strings.
 - Set MQTT credentials only when a username is configured.
