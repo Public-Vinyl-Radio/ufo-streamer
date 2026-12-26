@@ -16,14 +16,48 @@ USB interface -> audio_activity.py -> level detection -> MQTT active/inactive
 | `live_audio.py` | Sends live PCM to a network receiver. The receiver is not in this repository. |
 | `recording_archive.py` | Copies finished recordings over SSH. Run it on a timer. |
 
+## Install
+
+Use Raspberry Pi OS or another Debian-based system. Ansible connects over SSH as the user that will run the services, and that user needs `sudo`.
+
+```sh
+ansible-galaxy collection install -r ansible/requirements.yml
+cp ansible/inventory.ini.example ansible/inventory.ini
+# Edit the inventory, then put your settings in ansible/host_vars/streamer.yml.
+ansible-playbook -i ansible/inventory.ini ansible/install.yml
+```
+
+Add `-K` if `sudo` asks for a password. Example settings:
+
+```yaml
+capture_mqtt_host: homeassistant.local
+capture_mqtt_user: your-user
+capture_mqtt_password: "{{ lookup('env', 'MQTT_PASS') }}"
+capture_env:
+  AUDIO_DEVICE: Scarlett 6i6 USB
+  AUDIO_CAPTURE_CHANNELS: 6
+  AUDIO_CHANNEL_MAP: "3,4"
+  AUDIO_MQTT_TOPIC_PREFIX: streamer
+
+# Optional: copy finished recordings to another machine
+capture_archive_host: archive.example.com
+capture_archive_user: archiver
+capture_archive_destination: /srv/archive/recordings
+capture_archive_host_key: ssh-ed25519 AAAA...
+```
+
+With `capture_archive_host_key`, the playbook prints a public key to add to `authorized_keys` on the archive machine. If Ansible manages that machine too, set `capture_archive_inventory_host` instead and the role does this for you. The other options are described in the defaults of the [`capture`](../ansible/roles/capture/defaults/main.yml) and [`capture_archive`](../ansible/roles/capture_archive/defaults/main.yml) roles.
+
+The playbook stops without changing anything if a recording is in progress.
+
 ## Settings
 
-All settings are environment variables. [`capture/.env.example`](../capture/.env.example) is a starting point.
+All settings are environment variables. The roles write them to `.capture.env` and `.recording-archive.env`. To run the code without Ansible, start from [`capture/.env.example`](../capture/.env.example).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `MQTT_HOST` | `homeassistant.local` | MQTT broker |
-| `MQTT_PORT` | `1883` | Used by `recording_archive.py` only. `audio_activity.py` always uses 1883. |
+| `MQTT_PORT` | `1883` | MQTT broker port |
 | `MQTT_USER`, `MQTT_PASS` | none | MQTT login, if the broker needs one |
 | `AUDIO_DEVICE` | `plughw:CARD=CODEC,DEV=0` | ALSA name, or part of the device's name |
 | `AUDIO_CAPTURE_CHANNELS` | `2` | Channels to open on the interface |

@@ -1,0 +1,55 @@
+---
+# Every task here runs on the archive machine.
+- name: Look for rsync
+  ansible.builtin.command:
+    argv: [rsync, --version]
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  register: capture_archive_rsync
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install rsync if it is missing
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  become: true
+  when: capture_archive_rsync.rc != 0
+
+- name: Look for the archive root
+  ansible.builtin.stat:
+    path: "{{ capture_archive_root }}"
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  become: "{{ capture_archive_become }}"
+  register: capture_archive_root_stat
+
+- name: Require the archive root
+  ansible.builtin.assert:
+    that: capture_archive_root_stat.stat.isdir | default(false)
+    fail_msg: "{{ capture_archive_root }} does not exist on the archive machine."
+    quiet: true
+
+- name: Create the destination
+  ansible.builtin.file:
+    path: "{{ capture_archive_destination }}"
+    state: directory
+    owner: "{{ capture_archive_user }}"
+    group: "{{ capture_archive_group }}"
+    mode: "2770"
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  become: "{{ capture_archive_become }}"
+
+- name: Authorize the transfer key
+  ansible.posix.authorized_key:
+    user: "{{ capture_archive_user }}"
+    key: "{{ capture_archive_public_key.content | b64decode }}"
+    key_options: restrict
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  become: "{{ capture_archive_become }}"
+
+- name: Read the host key
+  ansible.builtin.slurp:
+    src: /etc/ssh/ssh_host_ed25519_key.pub
+  delegate_to: "{{ capture_archive_inventory_host }}"
+  register: capture_archive_server_key

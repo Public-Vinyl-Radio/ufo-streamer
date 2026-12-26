@@ -1,0 +1,82 @@
+---
+- name: Look for a recording in progress
+  ansible.builtin.script:
+    cmd: check_idle.py
+    executable: python3
+  become: true
+  register: capture_idle_check
+  changed_when: false
+  failed_when: capture_idle_check.rc not in [0, 1]
+  check_mode: false
+
+- name: Stop here if a recording is in progress
+  ansible.builtin.assert:
+    that: capture_idle_check.rc == 0
+    fail_msg: A recording is in progress. Stop it, then run this again.
+    quiet: true
+
+- name: Install system packages
+  ansible.builtin.apt:
+    # Ansible's pip module needs python3-packaging.
+    name: [libportaudio2, python3-packaging, python3-venv]
+    state: present
+  become: true
+
+- name: Create the application folder
+  ansible.builtin.file:
+    path: "{{ capture_app_dir }}"
+    state: directory
+    mode: "0755"
+
+# A separate name leaves room for other services' requirements.txt.
+- name: Copy the Python requirements
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../capture/requirements.txt"
+    dest: "{{ capture_app_dir }}/capture-requirements.txt"
+    mode: "0644"
+
+- name: Install the Python packages
+  ansible.builtin.pip:
+    requirements: "{{ capture_app_dir }}/capture-requirements.txt"
+    virtualenv: "{{ capture_app_dir }}/.venv"
+    virtualenv_command: python3 -m venv
+  notify: Restart capture
+
+- name: Copy the service code
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../capture/{{ item }}"
+    dest: "{{ capture_app_dir }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - audio_activity.py
+    - groovenet_ingest.py
+    - live_audio.py
+  notify: Restart capture
+
+- name: Write the settings
+  ansible.builtin.template:
+    src: capture.env.j2
+    dest: "{{ capture_app_dir }}/.capture.env"
+    mode: "0600"
+  no_log: true
+  notify: Restart capture
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: audio_activity.service.j2
+    dest: /etc/systemd/system/audio_activity.service
+    mode: "0644"
+  become: true
+  notify: Restart capture
+
+# The archive role must not scan until the new recorder is running.
+- name: Restart now if anything changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Start capture now and at boot
+  ansible.builtin.systemd_service:
+    name: audio_activity.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

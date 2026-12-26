@@ -1,0 +1,25 @@
+---
+# Must match the capture role's folder.
+capture_archive_app_dir: "{{ capture_app_dir | default(ansible_facts['user_dir'] ~ '/ufo-streamer') }}"
+
+# Where recordings go. The first three are required.
+capture_archive_host: ""
+capture_archive_user: ""
+capture_archive_destination: ""
+capture_archive_retention_days: 7
+
+capture_archive_identity: "{{ capture_archive_app_dir }}/.archive_ed25519"
+capture_archive_known_hosts: "{{ capture_archive_app_dir }}/.archive_known_hosts"
+
+# Option 1: Ansible also manages the archive machine. Give its inventory name,
+# and the role creates the destination, authorizes the key and reads the host key.
+capture_archive_inventory_host: ""
+# Must already exist, so a missing disk or share is not mistaken for an empty one.
+capture_archive_root: "{{ capture_archive_destination | dirname }}"
+capture_archive_group: "{{ capture_archive_user }}"
+# Set to true if Ansible connects there as a different user from capture_archive_user.
+capture_archive_become: false
+
+# Option 2: set up the archive machine yourself. Give its host key, such as
+# "ssh-ed25519 AAAA...". The role prints the public key to authorize.
+capture_archive_host_key: ""

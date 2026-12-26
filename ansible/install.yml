@@ -1,0 +1,9 @@
+---
+# Connect as the user that should run the services. That user needs sudo.
+- name: Install the streamer
+  hosts: streamers
+  gather_facts: true
+  roles:
+    - role: capture
+    - role: capture_archive
+      when: capture_archive_host | default('') | length > 0

@@ -1,0 +1,16 @@
+---
+# Folder on the Pi for the code, virtualenv and settings.
+capture_app_dir: "{{ ansible_facts['user_dir'] }}/ufo-streamer"
+capture_recordings_dir: "{{ capture_app_dir }}/recordings"
+
+capture_mqtt_host: homeassistant.local
+capture_mqtt_port: 1883
+capture_mqtt_user: ""
+capture_mqtt_password: ""
+
+# Any other variable from docs/capture.md, such as AUDIO_DEVICE.
+capture_env: {}
+
+# Longest wait between restarts when the audio interface is missing, such as
+# "1min". Needs systemd 254 or later. Empty retries every three seconds.
+capture_restart_max_delay: ""

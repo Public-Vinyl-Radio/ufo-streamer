@@ -1,0 +1,21 @@
+[Unit]
+Description=Audio capture, level detection and recording
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ ansible_facts['user_id'] }}
+WorkingDirectory={{ capture_app_dir }}
+EnvironmentFile={{ capture_app_dir }}/.capture.env
+EnvironmentFile=-{{ capture_app_dir }}/.live-audio.env
+ExecStart={{ capture_app_dir }}/.venv/bin/python {{ capture_app_dir }}/audio_activity.py
+Restart=always
+RestartSec=3
+{% if capture_restart_max_delay %}
+RestartSteps=5
+RestartMaxDelaySec={{ capture_restart_max_delay }}
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

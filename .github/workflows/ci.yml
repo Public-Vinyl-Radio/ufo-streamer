@@ -23,8 +23,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
-      - run: uvx ruff check capture
-      - run: uvx ruff format --check capture
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
       - run: sudo apt-get update && sudo apt-get install -y libportaudio2 rsync
       - name: Run the tests
         run: >-
@@ -32,3 +32,18 @@ jobs:
           python -m unittest discover -s capture/tests
         env:
           PYTHONPATH: capture
+
+  ansible:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv run --no-project --python 3.13 python -m unittest discover -s ansible/tests
+      - run: uvx --from ansible-core ansible-galaxy collection install -r ansible/requirements.yml
+      - run: uvx ansible-lint ansible
+      - run: >-
+          uvx --from ansible-core ansible-playbook --syntax-check
+          -i ansible/inventory.ini.example ansible/install.yml

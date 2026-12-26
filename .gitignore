@@ -4,6 +4,8 @@
 *.env
 !*.example.env
 /ansible/inventory.ini
+/ansible/host_vars/
+/ansible/group_vars/
 *_secrets.yml
 __pycache__/
 .venv/

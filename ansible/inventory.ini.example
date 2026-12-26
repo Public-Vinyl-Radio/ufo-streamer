@@ -1,0 +1,5 @@
+[streamers]
+streamer ansible_host=streamer.example.com ansible_user=pi
+
+[streamers:vars]
+ansible_python_interpreter=/usr/bin/python3
