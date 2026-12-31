@@ -11,7 +11,7 @@ This code comes from a larger repository that deploys one home's servers and str
 | `display/` | OLED service | planned |
 | `ansible/roles/` | Installation roles, with unit templates inside each role | `capture` and `capture_archive` are here |
 | `esphome/`, `home_assistant/` | Example configurations | planned |
-| `enclosure/` | Printable case | later |
+| `enclosure/` | Printable case | draft |
 
 The systemd units are templates because the user and folder differ between installations, so they live in the roles instead of a top-level `systemd/` folder.
 
