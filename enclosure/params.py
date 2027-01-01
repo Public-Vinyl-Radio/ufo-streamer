@@ -54,9 +54,9 @@ SD_OUT = 2.5  # MEASURE overhang past the board
 SD_SLOT_Y, SD_SLOT_Z = 15.0, 3.0
 SD_SCOOP_D, SD_SCOOP_DEPTH, SD_SCOOP_Z = 20.0, 1.4, 6.0
 
-# Mounting. M2x8 screws go up through the floor and the Pi into the HAT's own standoffs.
-# Freenove lists M2.5 hardware, but the kit this was built with has M2. Measure yours:
-# M2.5 screws need 2.9 clearance and a 5.6 head hole.
+# Mounting. M2x8 screws go up through the floor and the Pi into printed standoffs, and
+# more go down through the HAT. To use the HAT's own M2.5 standoffs instead, set 2.9
+# clearance and a 5.6 head hole.
 STANDOFF_Z = 5.0
 STANDOFF_D = 6.0  # contact area marked on the Pi
 STANDOFF_BASE_D, STANDOFF_BASE_Z = 9.0, 3.0  # wider below, around the screw head
@@ -65,12 +65,17 @@ SCREW_HEAD_D = 4.8
 SCREW_SEAT_Z = 3.0  # plastic between the screw head and the Pi
 SCREW_MEMBRANE_Z = 0.2  # closes the hole so the seat prints cleanly; the screw breaks through
 SCREW_LENGTH = 8.0
-HAT_THREAD_MAX = 5.0  # thread available from below, with the 4 mm kit screw above
+HAT_THREAD_MAX = 5.0  # thread available from below
+SPACER_D = 6.0  # printed standoff; the Pi keeps this area clear
+SPACER_PILOT_D = 1.8  # M2 screws cut their own thread
+SPACER_LEAD = 0.4  # wider mouth that guides the screw
+SPACER_COUNT = 6  # two spares
+GPIO_X, GPIO_Y, GPIO_Z = 50.8, 5.1, 8.5  # header on the Pi, centred between its holes
 
 # Freenove FNK0080 breakout HAT, from its published drawing unless marked
 HAT_X, HAT_Y = 62.9, 55.4
 HAT_T = 1.6  # MEASURE
-HAT_GAP = 12.0  # length of the supplied standoffs
+HAT_GAP = 12.0  # length of the standoffs
 HAT_INSET_X, HAT_INSET_Y = 2.45, 2.55  # board corner to the hole nearest the power edge
 TERMINAL_X, TERMINAL_WIDTH = 5.6, 51.7  # from the HAT edge
 TERMINAL_Y = ((5.2, 11.9), (42.2, 49.0))  # from the HAT edge nearest the power edge

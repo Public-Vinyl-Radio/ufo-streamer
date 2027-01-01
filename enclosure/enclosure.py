@@ -10,6 +10,7 @@ from build123d import (
     Axis,
     Box,
     Compound,
+    Cone,
     Cylinder,
     Pos,
     Rot,
@@ -176,6 +177,17 @@ def make_lid():
     return lid
 
 
+def make_spacer():
+    """Standoff between the Pi and the HAT, threaded by the screws at both ends."""
+    spacer = post(0, 0, 0, p.HAT_GAP, p.SPACER_D)
+    spacer -= post(0, 0, 0, p.HAT_GAP, p.SPACER_PILOT_D)
+    small, wide = p.SPACER_PILOT_D / 2, p.SPACER_PILOT_D / 2 + p.SPACER_LEAD
+    spacer -= Cone(wide, small, p.SPACER_LEAD, align=ON_BASE)
+    return spacer - Pos(0, 0, p.HAT_GAP - p.SPACER_LEAD) * Cone(
+        small, wide, p.SPACER_LEAD, align=ON_BASE
+    )
+
+
 def make_parts():
     """Simple stand-ins for the space each component needs."""
     pi = span(0, p.PI_X, 0, p.PI_Y, 0, p.PI_T)
@@ -192,6 +204,9 @@ def make_parts():
         *((y, p.USB_WIDTH, p.CONNECTOR_DEPTH, p.USB_Z) for y in p.USB_Y),
     ):
         pi += span(edge - depth, edge, y - width / 2, y + width / 2, p.PI_T, p.PI_T + height)
+    header_x = p.PI_HOLE_INSET + p.PI_HOLE_SPACING_X / 2
+    header_y = p.PI_HOLE_INSET + p.PI_HOLE_SPACING_Y
+    pi += Pos(header_x, header_y, p.PI_T) * Box(p.GPIO_X, p.GPIO_Y, p.GPIO_Z, align=ON_BASE)
     pi_place = Pos(X0, Y0, p.STANDOFF_Z)
 
     card = span(-p.SD_OUT, 12.5, p.SD_Y - 5.5, p.SD_Y + 5.5, -p.SD_Z - 0.5, -p.SD_Z + 0.5)
@@ -231,6 +246,7 @@ def make_parts():
     pcb += span(left + 3, left + p.PCB_X - 3, PCB_Y - p.PCB_PARTS, PCB_Y, 3, p.PCB_Z - 3)
     jack = Rot(90, 0, 0) * Cylinder(p.JACK_BODY_D / 2, p.JACK_DEPTH)
     return {
+        "standoffs": Compound([Pos(x, y, BOARD_Z) * make_spacer() for x, y in PI_HOLES]),
         "trigger_board": pcb,
         "jack": Pos(p.JACK_X, INNER_Y - p.JACK_DEPTH / 2, p.JACK_Z) * jack,
         "pi": pi_place * pi,
@@ -272,6 +288,8 @@ def check(base, lid, parts):
     thread = p.SCREW_LENGTH - p.SCREW_SEAT_Z - p.PI_T
     if not 2.5 <= thread <= p.HAT_THREAD_MAX:
         problems.append(f"screws reach {thread:.1f} mm into the HAT standoffs")
+    if thread + p.SCREW_LENGTH - p.HAT_T > p.HAT_GAP - 1:
+        problems.append("the screws from above and below would meet in the standoffs")
     everything = {"base": base, "lid": lid, **parts}
     for (a, first), (b, second) in combinations(everything.items(), 2):
         volume = overlap(first, second)
@@ -300,6 +318,8 @@ def main():
     export_stl(base, str(BUILD / "base.stl"))
     export_stl(Rot(180, 0, 0) * lid, str(BUILD / "lid.stl"))
     export_stl(fit_back, str(BUILD / "fit-back.stl"))
+    spacers = [Pos(12 * (i % 3), 12 * (i // 3), 0) * make_spacer() for i in range(p.SPACER_COUNT)]
+    export_stl(Compound(spacers), str(BUILD / "standoffs.stl"))
     export_stl(fit_pi, str(BUILD / "fit-pi.stl"))
     export_step(fit_pi, str(BUILD / "fit-pi.step"))
     export_step(Compound([base, lid, *parts.values()]), str(BUILD / "assembly.step"))

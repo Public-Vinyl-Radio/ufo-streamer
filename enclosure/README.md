@@ -19,13 +19,13 @@ cd enclosure
 uv run python enclosure.py
 ```
 
-This writes `base.stl`, `lid.stl`, two test pieces and `assembly.step` to `build/`. It exports nothing if a placeholder part collides with the case or with another part, or if the lid cannot be closed.
+This writes `base.stl`, `lid.stl`, `standoffs.stl`, two test pieces and `assembly.step` to `build/`. It exports nothing if a placeholder part collides with the case or with another part, or if the lid cannot be closed.
 
 All dimensions are in [`params.py`](params.py). The board outlines, mounting holes and connector positions come from the published Raspberry Pi and Freenove drawings. Values marked `MEASURE` are estimates, so check them with calipers.
 
 ## Screws
 
-- **Pi:** four M2x8 pan-head screws. Freenove lists M2.5 hardware, but the kit this was built with has M2. Measure the outside of the thread on yours: about 2 mm is M2, about 2.5 mm is M2.5. For M2.5, change `SCREW_CLEARANCE_D` and `SCREW_HEAD_D` in `params.py`.
+- **Pi and HAT:** eight M2x8 pan-head screws, with four printed standoffs from `standoffs.stl` between the boards. The screws cut their own thread. To use the HAT's own M2.5 standoffs instead, get four M2.5x8 screws and change `SCREW_CLEARANCE_D` and `SCREW_HEAD_D` in `params.py`.
 - **Lid:** two M2.5x8 pan-head screws. They cut their own thread in the plastic.
 
 ## Print the test pieces
@@ -46,11 +46,13 @@ An ElectroCookie mini prototype board (50.8 x 38.1 mm), uncut. A PC817 optocoupl
 | Jack tip (+12 V) and sleeve | A1 and A5 |
 | Wires to GPIO23 and HAT GND | J4 and J5 |
 
+[`wiring.pdf`](wiring.pdf) shows this board and the rest of the wiring. To change it, edit `wiring.py` and run `uv run wiring.py`.
+
 Check the trigger's voltage and polarity before connecting it. Do not join the jack sleeve to the Pi's ground.
 
 ## Assemble
 
-1. Take out any screws under the Pi, but leave the HAT's 12 mm standoffs screwed to the HAT. Plug the HAT onto the Pi.
+1. Remove the HAT's own standoffs and screws. Fix a printed standoff under each corner of the HAT with a screw from above, then plug the HAT onto the Pi.
 2. Push a small screwdriver through the thin printed layer inside each of the four floor posts, and inside the lid's two screw holes.
 3. Remove the microSD card and lower the stack into the case. From underneath, drive a screw through each post into its standoff.
 4. Fit the jack from inside, with its nut in the recess outside. Slide the trigger board into its rails with the parts facing the Pi, and connect the wires.
