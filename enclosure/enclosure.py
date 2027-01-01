@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the enclosure base, check it against placeholder parts, and export a test print."""
+"""Build the enclosure, check it against placeholder parts, and export the prints."""
 
 from itertools import combinations
 from pathlib import Path
@@ -34,6 +34,10 @@ PI_HOLES = [
     for dx in (0, p.PI_HOLE_SPACING_X)
     for dy in (0, p.PI_HOLE_SPACING_Y)
 ]
+LID_POSTS = [
+    (x, INNER_Y - p.LID_POST_D / 2) for x in (p.LID_POST_D / 2, INNER_X - p.LID_POST_D / 2)
+]
+PCB_Y = INNER_Y - p.PCB_BACK - p.PCB_T  # face with the parts
 
 
 def span(x0, x1, y0, y1, z0, z1):
@@ -86,7 +90,90 @@ def make_base():
     scoop = Rot(0, 90, 0) * Cylinder(p.SD_SCOOP_D / 2, p.SD_SCOOP_DEPTH)
     scoop &= Box(p.SD_SCOOP_DEPTH, p.SD_SCOOP_D, p.SD_SCOOP_Z)
     base -= Pos(-p.WALL + p.SD_SCOOP_DEPTH / 2, sd_y, sd_z) * scoop
-    return base
+
+    base += make_rails()
+    for x, y in LID_POSTS:
+        top = INNER_Z - p.LID_PAD_Z
+        base += post(x, y, 0, top, p.LID_POST_D)
+        base -= post(x, y, top - p.LID_PILOT_DEPTH, top, p.LID_PILOT_D)
+    hook_top = INNER_Z - p.HOOK_DROP
+    for x in p.HOOK_X:
+        half = p.HOOK_WIDTH / 2 + p.LID_FIT
+        depth = p.HOOK_OUT + p.LID_FIT
+        base -= span(x - half, x + half, -depth, 0, hook_top - p.HOOK_Z - 2 * p.LID_FIT, hook_top)
+
+    jack = Rot(90, 0, 0) * Cylinder(p.JACK_HOLE_D / 2, p.WALL)
+    base -= Pos(p.JACK_X, INNER_Y + p.WALL / 2, p.JACK_Z) * jack
+    recess = Rot(90, 0, 0) * Cylinder(p.JACK_RECESS_D / 2, p.JACK_RECESS_Z)
+    base -= Pos(p.JACK_X, INNER_Y + p.WALL - p.JACK_RECESS_Z / 2, p.JACK_Z) * recess
+    half = p.CABLE_WIDTH / 2
+    base -= span(
+        p.JACK_X - half,
+        p.JACK_X + half,
+        INNER_Y,
+        INNER_Y + p.WALL,
+        INNER_Z - p.CABLE_WIDTH,
+        INNER_Z,
+    )
+    return base - make_vents()
+
+
+def make_rails():
+    """Two grooves that hold the short edges of the trigger board."""
+    y0 = PCB_Y - p.PCB_FIT / 2 - p.RAIL_WALL
+    left, right = p.PCB_START_X, p.PCB_START_X + p.PCB_X
+    rails = None
+    for x0, x1 in (
+        (left - p.PCB_FIT - p.RAIL_WALL, left + p.PCB_EDGE),
+        (right - p.PCB_EDGE, right + p.PCB_FIT + p.RAIL_WALL),
+    ):
+        rail = span(x0, x1, y0, INNER_Y, 0, p.RAIL_Z)
+        rails = rail if rails is None else rails + rail
+    fit = p.PCB_FIT / 2
+    return rails - span(
+        left - p.PCB_FIT,
+        right + p.PCB_FIT,
+        PCB_Y - fit,
+        PCB_Y + p.PCB_T + fit,
+        0,
+        p.RAIL_Z,
+    )
+
+
+def make_vents():
+    half = p.VENT_WIDTH / 2
+    vents = []
+    for i in range(10):  # microSD side, above the card slot
+        y = 10 + i * p.VENT_PITCH
+        vents.append(span(-p.WALL, 0, y - half, y + half, 11, 31))
+    for i in range(12):  # power side, above the plugs
+        x = 10 + i * p.VENT_PITCH
+        vents.append(span(x - half, x + half, -p.WALL, 0, 20, 31))
+    for y in (62.5, 68.5):  # USB side, past the ports
+        vents.append(span(INNER_X, INNER_X + p.WALL, y - half, y + half, 8, 31))
+    return Compound(vents)
+
+
+def make_lid():
+    lid = span(-p.WALL, INNER_X + p.WALL, -p.WALL, INNER_Y + p.WALL, INNER_Z, INNER_Z + p.LID)
+    lid = fillet(lid.edges().filter_by(Axis.Z), p.CORNER_RADIUS)
+    top = INNER_Z + p.LID
+    for x, y in LID_POSTS:
+        # The gap to the wall lets the lid slide its hooks into place.
+        half = p.LID_POST_D / 2
+        gap = p.HOOK_OUT + 2 * p.LID_FIT
+        side = p.LID_FIT
+        x0, x1 = max(x - half, side), min(x + half, INNER_X - side)
+        lid += span(x0, x1, y - half, INNER_Y - gap, INNER_Z - p.LID_PAD_Z, INNER_Z)
+        seat = top - p.LID_HEAD_Z
+        lid -= post(x, y, seat, top, p.LID_HEAD_D)
+        lid -= post(x, y, INNER_Z - p.LID_PAD_Z, seat - p.SCREW_MEMBRANE_Z, p.LID_CLEARANCE_D)
+    hook_top = INNER_Z - p.HOOK_DROP - p.LID_FIT
+    for x in p.HOOK_X:
+        x0, x1 = x - p.HOOK_WIDTH / 2, x + p.HOOK_WIDTH / 2
+        lid += span(x0, x1, p.LID_FIT, p.LID_FIT + p.HOOK_STEM, hook_top - p.HOOK_Z, INNER_Z)
+        lid += span(x0, x1, -p.HOOK_OUT, p.LID_FIT, hook_top - p.HOOK_Z, hook_top)
+    return lid
 
 
 def make_parts():
@@ -137,7 +224,15 @@ def make_parts():
                 z + height / 2,
             )
         )
+
+    left = p.PCB_START_X
+    pcb = span(left, left + p.PCB_X, PCB_Y, PCB_Y + p.PCB_T, 0, p.PCB_Z)
+    # Parts and solder joints stay off the outer 3 mm at each end.
+    pcb += span(left + 3, left + p.PCB_X - 3, PCB_Y - p.PCB_PARTS, PCB_Y, 3, p.PCB_Z - 3)
+    jack = Rot(90, 0, 0) * Cylinder(p.JACK_BODY_D / 2, p.JACK_DEPTH)
     return {
+        "trigger_board": pcb,
+        "jack": Pos(p.JACK_X, INNER_Y - p.JACK_DEPTH / 2, p.JACK_Z) * jack,
         "pi": pi_place * pi,
         "sd_card": pi_place * card,
         "hat": hat_place * hat,
@@ -155,10 +250,19 @@ def overlap(a, b):
     return sum(shape.volume for shape in common)
 
 
-def check(base, parts):
+def check(base, lid, parts):
     problems = []
     if len(base.solids()) != 1 or not base.is_valid:
         problems.append("base is not one valid solid")
+    if len(lid.solids()) != 1 or not lid.is_valid:
+        problems.append("lid is not one valid solid")
+    # The lid goes straight down, offset from the hooks, then slides under the wall.
+    slide = p.HOOK_OUT + p.LID_FIT
+    for dy, dz in ((slide, 6), (slide, 3), (slide, 0), (slide / 2, 0)):
+        moved = Pos(0, dy, dz) * lid
+        for name, part in {"base": base, **parts}.items():
+            if (volume := overlap(moved, part)) > 0.01:
+                problems.append(f"closing the lid ({dy:.1f}, {dz}) hits {name}: {volume:.1f} mm3")
     for gap, out, side in (
         (p.PI_POWER_GAP, max(p.POWER_OUT, p.HDMI_OUT, p.AUDIO_OUT), "power"),
         (p.PI_USB_GAP, p.USB_OUT, "USB"),
@@ -168,7 +272,7 @@ def check(base, parts):
     thread = p.SCREW_LENGTH - p.SCREW_SEAT_Z - p.PI_T
     if not 2.5 <= thread <= p.HAT_THREAD_MAX:
         problems.append(f"screws reach {thread:.1f} mm into the HAT standoffs")
-    everything = {"base": base, **parts}
+    everything = {"base": base, "lid": lid, **parts}
     for (a, first), (b, second) in combinations(everything.items(), 2):
         volume = overlap(first, second)
         if volume > 0.01:
@@ -177,21 +281,33 @@ def check(base, parts):
 
 
 def main():
-    base, parts = make_base(), make_parts()
-    problems = check(base, parts)
+    base, lid, parts = make_base(), make_lid(), make_parts()
+    problems = check(base, lid, parts)
     if problems:
         raise SystemExit("Not exported:\n- " + "\n- ".join(problems))
 
     # Cut from the real base, so it proves the real dimensions.
     fit_pi = base & span(-p.WALL, INNER_X + p.WALL, -p.WALL, Y0 + p.PI_Y + 1.5, -p.FLOOR, p.FIT_Z)
+    fit_back = base & span(
+        -p.WALL,
+        INNER_X + p.WALL,
+        INNER_Y - p.FIT_BACK_Y,
+        INNER_Y + p.WALL,
+        -p.FLOOR,
+        INNER_Z,
+    )
     BUILD.mkdir(exist_ok=True)
+    export_stl(base, str(BUILD / "base.stl"))
+    export_stl(Rot(180, 0, 0) * lid, str(BUILD / "lid.stl"))
+    export_stl(fit_back, str(BUILD / "fit-back.stl"))
     export_stl(fit_pi, str(BUILD / "fit-pi.stl"))
     export_step(fit_pi, str(BUILD / "fit-pi.step"))
-    export_step(Compound([base, *parts.values()]), str(BUILD / "assembly.step"))
+    export_step(Compound([base, lid, *parts.values()]), str(BUILD / "assembly.step"))
 
-    size, fit = base.bounding_box().size, fit_pi.bounding_box().size
-    print(f"Base {size.X:.1f} x {size.Y:.1f} x {size.Z:.1f} mm, without a lid")
-    print(f"Test print {fit.X:.1f} x {fit.Y:.1f} x {fit.Z:.1f} mm, {len(fit_pi.solids())} solid")
+    case = Compound([base, lid])
+    for name, shape in (("Case", case), ("fit-pi", fit_pi), ("fit-back", fit_back)):
+        size = shape.bounding_box().size
+        print(f"{name}: {size.X:.1f} x {size.Y:.1f} x {size.Z:.1f} mm, {len(shape.solids())} solid")
     print(f"Exported to {BUILD}")
 
 

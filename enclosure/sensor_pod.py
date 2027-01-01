@@ -115,7 +115,7 @@ def make_cover():
     cover += span(IN_X0 + f, IN_X0 + f + t, p.BOARD_Y, IN_Y1 - f, z0, COVER_Z)
     # Press on the back of the board either side of the receiver's legs, with foam tape between.
     for x in p.PRESS_X:
-        cover += span(x - 0.8, x + 0.8, SENSOR[1] - 5, SENSOR[1], BOARD_BACK + 0.5, COVER_Z)
+        cover += span(x - 0.8, x + 0.8, SENSOR[1] - 5, SENSOR[1], BOARD_BACK + p.PRESS_GAP, COVER_Z)
 
     x, y = p.RECEIVER_AT
     half_x, half_y = p.RECEIVER_X / 2 + p.FIT, p.RECEIVER_Y / 2 + p.FIT
@@ -124,15 +124,32 @@ def make_cover():
     frame = span(x - half_x - rim, x + half_x + rim, y - half_y, y + half_y + rim, 0, COVER_Z)
     frame -= span(x - half_x, x + half_x, y - half_y, y + half_y, 0, COVER_Z)
     cover += frame & span(0, 60, 0, 60, COVER_Z - p.RECEIVER_RIM_Z, COVER_Z)
-    cover -= post(x, y, COVER_Z, p.DEPTH, p.RECEIVER_HOLE_D)
+    dome_y = y + p.RECEIVER_DOME_UP
+    cover -= post(x, dome_y, COVER_Z, p.DEPTH, p.RECEIVER_HOLE_D)
     # Snap arms that hook behind the receiver
     back = COVER_Z - p.RECEIVER_Z - 0.1
+    root = COVER_Z + p.CLIP_ROOT_Z
     y0, y1 = y - p.CLIP_WIDTH / 2, y + p.CLIP_WIDTH / 2
     for side in (-1, 1):
-        near, far, tip = (
-            x + side * d for d in (half_x, half_x + rim, half_x - p.FIT - p.CLIP_HOOK)
+        near, far, tip, pocket_in, pocket_out = (
+            x + side * d
+            for d in (
+                half_x,
+                half_x + p.CLIP_T,
+                half_x - p.FIT - p.CLIP_HOOK,
+                half_x - p.CLIP_GAP_IN,
+                half_x + max(rim, p.CLIP_T + p.CLIP_GAP),
+            )
         )
-        cover += span(min(near, far), max(near, far), y0, y1, back - p.CLIP_HOOK_Z, COVER_Z)
+        cover -= span(
+            min(pocket_in, pocket_out),
+            max(pocket_in, pocket_out),
+            y0 - p.CLIP_GAP,
+            y1 + p.CLIP_GAP,
+            0,
+            root,
+        )
+        cover += span(min(near, far), max(near, far), y0, y1, back - p.CLIP_HOOK_Z, root)
         hook = Polyline((near, back), (tip, back), (near, back - p.CLIP_HOOK_Z), close=True)
         cover += extrude(Plane.XZ.offset(-y0) * make_face(hook), -p.CLIP_WIDTH)
 
@@ -166,8 +183,10 @@ def make_parts():
     receiver = Pos(x, y, COVER_Z - p.RECEIVER_Z) * Box(
         p.RECEIVER_X, p.RECEIVER_Y, p.RECEIVER_Z, align=ON_BASE
     )
+    dome_y = y + p.RECEIVER_DOME_UP
+    receiver += post(x, dome_y, COVER_Z, COVER_Z + p.RECEIVER_DOME_Z, p.RECEIVER_DOME_D)
     bottom = y - p.RECEIVER_Y / 2
-    legs = span(x - 3, x + 3, bottom - 8, bottom, 11.0, 12.0)
+    legs = span(x - 3, x + 3, bottom - 8, bottom, COVER_Z - 2.6, COVER_Z - 1.6)
     return {
         "rgb_board": Pos(p.BOARD_X, p.BOARD_Y, p.BOARD_Z) * board,
         "ir_led": led,
@@ -196,6 +215,7 @@ def check(body, cover, parts):
     # Light paths must be clear.
     (x, y), (lx, ly) = p.PANEL_WINDOW, p.PANEL_LED
     sx, sy = SENSOR
+    rx, ry = p.RECEIVER_AT
     paths = {
         "IR LED to the window": along_ir(0, p.IR_LED_TIP, 2),
         "remote to the window": post(x, y, 0, 60, 4),
@@ -203,7 +223,7 @@ def check(body, cover, parts):
             f"remote from {side} to the window": remote(side, angle)
             for side, angle in p.REMOTE_ANGLES.items()
         },
-        "remote to the receiver": post(*p.RECEIVER_AT, COVER_Z, 60, 5),
+        "remote to the receiver": post(rx, ry + p.RECEIVER_DOME_UP, COVER_Z, 60, 5),
         "input LED to the light tube": post(lx, ly, 0, p.TUBE_Z, 2),
         "sensor to the light tube": post(sx, sy, 0, p.BOARD_Z - p.BOARD_PARTS_Z, 2),
     }

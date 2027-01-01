@@ -24,7 +24,7 @@ PI_HOLE_SPACING_X, PI_HOLE_SPACING_Y = 58.0, 49.0
 PI_SD_GAP = 0.5
 PI_POWER_GAP = 2.6
 PI_USB_GAP = 2.6
-WIRE_GUTTER = 14.0  # GPIO side: room for wires leaving the terminals
+WIRE_GUTTER = 20.0  # GPIO side: terminal wires, trigger board and jack
 
 # Connector centres along each edge, and how far they stick out past the board
 POWER_X, POWER_OUT = 10.6, 1.1
@@ -48,18 +48,20 @@ HDMI_CENTER_Z = 3.25
 PORT_FIT = 0.6  # clearance on each side of the USB and Ethernet connectors
 
 # microSD card, under the board
-SD_Y = 28.0  # MEASURE card centre, from the power edge
+SD_Y = 28.5  # MEASURE card centre, from the power edge
 SD_Z = 1.0  # MEASURE card centre below the underside of the board
 SD_OUT = 2.5  # MEASURE overhang past the board
-SD_SLOT_Y, SD_SLOT_Z = 13.0, 3.0
-SD_SCOOP_D, SD_SCOOP_DEPTH, SD_SCOOP_Z = 18.0, 1.4, 6.0
+SD_SLOT_Y, SD_SLOT_Z = 15.0, 3.0
+SD_SCOOP_D, SD_SCOOP_DEPTH, SD_SCOOP_Z = 20.0, 1.4, 6.0
 
-# Mounting. M2.5x8 screws go up through the floor and the Pi into the HAT's own standoffs.
+# Mounting. M2x8 screws go up through the floor and the Pi into the HAT's own standoffs.
+# Freenove lists M2.5 hardware, but the kit this was built with has M2. Measure yours:
+# M2.5 screws need 2.9 clearance and a 5.6 head hole.
 STANDOFF_Z = 5.0
 STANDOFF_D = 6.0  # contact area marked on the Pi
 STANDOFF_BASE_D, STANDOFF_BASE_Z = 9.0, 3.0  # wider below, around the screw head
-SCREW_CLEARANCE_D = 2.9
-SCREW_HEAD_D = 5.6
+SCREW_CLEARANCE_D = 2.4
+SCREW_HEAD_D = 4.8
 SCREW_SEAT_Z = 3.0  # plastic between the screw head and the Pi
 SCREW_MEMBRANE_Z = 0.2  # closes the hole so the seat prints cleanly; the screw breaks through
 SCREW_LENGTH = 8.0
@@ -73,7 +75,39 @@ HAT_INSET_X, HAT_INSET_Y = 2.45, 2.55  # board corner to the hole nearest the po
 TERMINAL_X, TERMINAL_WIDTH = 5.6, 51.7  # from the HAT edge
 TERMINAL_Y = ((5.2, 11.9), (42.2, 49.0))  # from the HAT edge nearest the power edge
 TERMINAL_Z = 10.0  # MEASURE above the HAT
-LID_CLEARANCE = 6.0  # above the terminals, for wires
+LID_CLEARANCE = 8.5  # above the terminals, for wires; also fits the upright trigger board
 
-# Test print
+# Trigger board: ElectroCookie mini, upright on its long edge, dropped in from the top
+PCB_X, PCB_Z = 50.8, 38.1
+PCB_T = 1.6
+PCB_START_X = 10.0
+PCB_BACK = 3.0  # room for solder joints between the board and the wall
+PCB_PARTS = 5.0  # MEASURE tallest part, on the side facing the Pi
+PCB_EDGE = 2.0  # board edge held inside each rail
+PCB_FIT = 0.3
+RAIL_WALL, RAIL_Z = 1.6, 30.0
+
+# 3.5 mm trigger jack and sensor pod cable, both through the GPIO-side wall
+JACK_X, JACK_Z = 72.0, 14.0
+JACK_HOLE_D = 6.4  # for a 6 mm thread, 5 mm long, with a 1.6 mm nut
+JACK_RECESS_D, JACK_RECESS_Z = 12.0, 1.0  # MEASURE nut width; thins the wall so the nut grips fully
+JACK_BODY_D, JACK_DEPTH = 10.0, 19.0  # MEASURE body, including solder lugs
+CABLE_WIDTH = 5.0  # MEASURE cable
+
+# Vents, in the sides only so something can sit on top
+VENT_WIDTH, VENT_PITCH = 2.4, 6.0
+
+# Lid. Hooks slide under the power-side wall; two M2.5x8 screws hold the other side.
+LID = 2.4
+LID_FIT = 0.2
+LID_POST_D, LID_PILOT_D, LID_PILOT_DEPTH = 7.0, 2.1, 8.0
+LID_PAD_Z = 2.0  # thickens the lid so the screw heads sit below its surface
+LID_CLEARANCE_D, LID_HEAD_D, LID_HEAD_Z = 2.9, 5.6, 2.2
+HOOK_X = (18.0, 70.0)
+HOOK_WIDTH, HOOK_OUT, HOOK_Z = 8.0, 1.2, 1.6
+HOOK_DROP = 2.0  # wall left above the hook
+HOOK_STEM = 1.8
+
+# Test prints
 FIT_Z = 25.0  # above the USB opening, so no thin pillars are left standing
+FIT_BACK_Y = 12.0  # depth of the trigger-side test piece

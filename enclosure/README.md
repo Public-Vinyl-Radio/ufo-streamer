@@ -1,15 +1,16 @@
 # Enclosure
 
-> **Draft.** Nothing has been printed yet. Only the base is modelled. The lid, vents, cable exits and sensor mounts are still to come, so print the test piece and not a full case.
+> **Draft.** Both test pieces have been printed and fit: the Pi's position, the trigger board rails and the jack. The full base and the lid have not been printed yet, and the Pi's mounting screws have not been tried.
 
-A printed case for a Raspberry Pi 3 Model B with a [Freenove FNK0080](https://github.com/Freenove/Freenove_Breakout_Board_for_Raspberry_Pi) screw-terminal HAT. A bay for the audio interface board is planned, but not modelled yet.
+A printed case for a Raspberry Pi 3 Model B with a [Freenove FNK0080](https://github.com/Freenove/Freenove_Breakout_Board_for_Raspberry_Pi) screw-terminal HAT and a 12 V trigger input, about 93 x 83 x 43 mm. The audio interface stays outside, connected by USB.
 
 Looking down with the power edge nearest you:
 
 - **Near wall:** openings for the power and HDMI plugs. The headphone jack is covered.
 - **Right wall:** Ethernet, and one opening for all four USB ports.
 - **Left wall:** microSD slot with a finger scoop.
-- **Far side:** a gutter for wires from the terminals.
+- **Far wall:** 3.5 mm trigger jack, with a notch above it for the sensor pod cable. The trigger board stands upright in two rails beside the jack.
+- **Vents:** in the sides only, so that something can sit on top.
 
 ## Build
 
@@ -18,36 +19,47 @@ cd enclosure
 uv run python enclosure.py
 ```
 
-This writes `fit-pi.stl`, `fit-pi.step` and `assembly.step` to `build/`. It exports nothing if a placeholder part collides with the case or with another part.
+This writes `base.stl`, `lid.stl`, two test pieces and `assembly.step` to `build/`. It exports nothing if a placeholder part collides with the case or with another part, or if the lid cannot be closed.
 
 All dimensions are in [`params.py`](params.py). The board outlines, mounting holes and connector positions come from the published Raspberry Pi and Freenove drawings. Values marked `MEASURE` are estimates, so check them with calipers.
 
-## Print the test piece
+## Screws
 
-Print `fit-pi.stl` floor down. It is cut from the real base, so a fix in `params.py` carries into the full case. You need four M2.5x8 pan-head screws.
+- **Pi:** four M2x8 pan-head screws. Freenove lists M2.5 hardware, but the kit this was built with has M2. Measure the outside of the thread on yours: about 2 mm is M2, about 2.5 mm is M2.5. For M2.5, change `SCREW_CLEARANCE_D` and `SCREW_HEAD_D` in `params.py`.
+- **Lid:** two M2.5x8 pan-head screws. They cut their own thread in the plastic.
 
-1. Screw the HAT's 12 mm standoffs to the HAT from above with the kit's 4 mm screws, and plug it onto the Pi. Leave out the kit's screws under the Pi.
-2. Remove the microSD card and lower the stack into the case.
-3. From underneath, drive a screw through each corner into its standoff. The first time, the screw breaks through a thin printed layer.
+## Print the test pieces
 
-Then check that:
+- `fit-back.stl`: the far wall, with the trigger board rails, jack hole and cable notch. Check that the board drops in and the jack fits.
+- `fit-pi.stl`: the Pi's side of the case. Check the plugs, the microSD card and the mounting screws.
 
-- the Pi goes in without bending or catching on a wall
-- the card goes in and comes out
-- the power, HDMI, Ethernet and USB plugs seat fully
-- the HAT clears the walls, and its terminal screws can be reached
+Print the base and both test pieces floor down, and the lid with its outside face down. All are exported in that position.
 
-## Planned layout
+## Trigger board
 
-- **Audio bay:** a bare Behringer UCA222 or UCA202 board beside the Pi, past the GPIO edge, behind a divider. Its RCA inputs, RCA outputs and optical output reach through the wall. The USB cable leaves through a notch and loops back into a Pi port.
-- **Trigger input:** a panel-mounted 3.5 mm jack on the Pi side. Next to it, a 15 x 20 mm perfboard slides into a slot. It holds a PC817 optocoupler and a 2.2 kΩ resistor, sized for a 12 V trigger.
-- **Outside the case:** an external DAC, connected by optical cable.
-- **Vents:** in the sides, so that something can sit on top.
-- **Sensors:** in a separate pod on the preamp, described below.
+An ElectroCookie mini prototype board (50.8 x 38.1 mm), uncut. A PC817 optocoupler keeps the trigger source separate from the Pi.
+
+| Part | Holes |
+| --- | --- |
+| PC817 pins 1, 2, 3, 4 | E4, E5, F5, F4 |
+| 2.2 kΩ resistor | C1 to C4 |
+| Jack tip (+12 V) and sleeve | A1 and A5 |
+| Wires to GPIO23 and HAT GND | J4 and J5 |
+
+Check the trigger's voltage and polarity before connecting it. Do not join the jack sleeve to the Pi's ground.
+
+## Assemble
+
+1. Take out any screws under the Pi, but leave the HAT's 12 mm standoffs screwed to the HAT. Plug the HAT onto the Pi.
+2. Push a small screwdriver through the thin printed layer inside each of the four floor posts, and inside the lid's two screw holes.
+3. Remove the microSD card and lower the stack into the case. From underneath, drive a screw through each post into its standoff.
+4. Fit the jack from inside, with its nut in the recess outside. Slide the trigger board into its rails with the parts facing the Pi, and connect the wires.
+5. Lay the pod cable in its notch, with a cable tie around it inside the case so it cannot be pulled out.
+6. Set the lid down about 1.5 mm toward the jack side, slide it toward the power side so the hooks go under the wall, and fit the two screws.
 
 ## Sensor pod
 
-> **Draft.** Not printed yet. The panel positions are scaled from the maker's photo, so check them first.
+> **Draft.** The body and cover have been printed and are usable, with the [known issues](#known-issues) below. The infrared and colour readings have not been tested in the pod. The panel positions are scaled from the maker's photo, so check them first.
 
 A small pod for the front of an Aiyima T20 preamp, about 37 x 37 x 17 mm. It holds a TCS34725 board that reads the red or blue input LED, an IR LED aimed at the preamp's infrared window, and a VS1838B receiver facing the room. The preamp's window stays open, so its own remote still works.
 
@@ -64,7 +76,15 @@ Before gluing anything, hold the empty body against the preamp. The input LED sh
 2. Push the IR LED into its angled sleeve from the front, until its rim stops against the sleeve. Turn it so its legs sit side by side, then bend them down. The cover keeps it in place. Put a 220 ohm resistor in series.
 3. Tilt the board in, right edge first, parts facing the preamp, and lower it onto the pin.
 4. Check the receiver's pin order, then press it into the cover until both clips snap behind it, with its dome in the hole. If a clip breaks or the fit is loose, a dab of hot glue also works.
-5. Put foam tape on the cover's two ribs and lead the cable out of the bottom slot. Close the pod with two M2.5x8 screws.
+5. Put soft foam tape, about 1 mm thick, on the ends of the cover's two ribs, or the RGB board will rattle. Lead the cable out of the bottom slot. Close the pod with two M2.5x8 screws.
 6. Fix the pod to the panel with thin removable tape.
 
 Some black plastics let infrared through. If the receiver picks up the pod's own LED, line the cover's frame with foil tape, kept clear of the contacts. The colour readings will differ from an open mount, so check the thresholds again.
+
+### Known issues
+
+To fix in the next revision of the cover:
+
+- **Receiver hole:** the hole is round, but the bump on the front of the VS1838B is taller than it is wide. It catches on the edge of the hole, so the receiver does not sit flat and the clips are too low to hook behind it. It is held well enough to use. Change the hole to a rounded slot or a rectangle. Measure the bump's height, its distance from the top of the body and the shape of its ends first. Its width is 5 mm.
+- **Receiver clips:** check their height again once the receiver sits flat. They are set for a 3.2 mm body, so they may need no change.
+- **RGB board:** it rattles without foam tape on the cover's ribs. To do without tape, set `PRESS_GAP` to 0 in `pod_params.py`. That has not been printed, and a tight fit could bow the cover.

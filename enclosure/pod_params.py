@@ -56,12 +56,18 @@ IR_LED_STOP_UP = 1.2  # top of the block, above the centre of the LED's base
 IR_LED_STOP_GAP = 0.15
 
 # VS1838B receiver, upright against the cover and in front of the RGB board
-RECEIVER_X, RECEIVER_Y, RECEIVER_Z = 7.0, 8.0, 5.5  # MEASURE
+RECEIVER_X, RECEIVER_Y, RECEIVER_Z = 6.0, 8.0, 3.2  # body, without the dome
+RECEIVER_DOME_D, RECEIVER_DOME_Z = 5.0, 1.8
+RECEIVER_DOME_UP = 0.5  # dome centre above the middle of the body
 RECEIVER_AT = (15.0, 30.0)
-RECEIVER_HOLE_D = 6.0
+RECEIVER_HOLE_D = 5.5
 RECEIVER_RIM = 1.0
 RECEIVER_RIM_Z = 2.5
-CLIP_WIDTH, CLIP_HOOK, CLIP_HOOK_Z = 4.0, 0.5, 1.0  # snap arms either side of the receiver
+# Snap arms either side of the receiver. They start in a pocket in the cover and stand clear
+# of the frame, so that they are long enough to bend.
+CLIP_WIDTH, CLIP_T, CLIP_HOOK, CLIP_HOOK_Z = 4.0, 0.8, 0.4, 1.0
+CLIP_ROOT_Z = 0.8  # pocket depth
+CLIP_GAP_IN, CLIP_GAP = 0.4, 0.6  # towards the receiver, and on the other sides
 
 # Two M2.5x8 pan-head screws hold the cover and cut their own thread
 SCREWS = ((9.9, 6.2), (40.0, 6.2))
@@ -75,3 +81,4 @@ CABLE_WIDTH, CABLE_Z = 5.0, 5.0  # MEASURE cable
 
 # Ribs on the cover that hold the RGB board down
 PRESS_X = (9.4, 21.0)
+PRESS_GAP = 0.5  # filled by about 1 mm of soft foam tape; without it the board rattles
